@@ -4,65 +4,98 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Data para Nacho</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nacho Data">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
-  * { box-sizing:border-box; margin:0; }
-  body { min-height:100vh; display:grid; place-items:center; background:#0b0d10; color:#e8ecf1;
-         font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; padding:24px; }
-  .card { background:#14181d; border:1px solid #222831; border-radius:16px; padding:40px; width:100%; max-width:640px; }
-  h1 { font-size:28px; margin-bottom:8px; }
-  p { color:#8a94a3; }
-  #login { text-align:center; }
-  #signin { display:flex; justify-content:center; margin-top:24px; }
-  #app { display:none; }
-  .err { color:#ff6b6b; margin-top:16px; }
-  .data { margin-top:24px; padding:20px; border-radius:12px; background:#0f1317; border:1px solid #222831; color:#e8ecf1; }
-  button { margin-top:24px; background:none; border:1px solid #2a313b; color:#8a94a3; padding:8px 14px; border-radius:8px; cursor:pointer; }
+* { box-sizing:border-box; margin:0; }
+body { min-height:100vh; display:grid; place-items:center; background:#0b0d10; color:#e8ecf1;
+font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; padding:24px; }
+.card { background:#14181d; border:1px solid #222831; border-radius:16px; padding:40px; width:100%; max-width:640px; }
+h1 { font-size:28px; margin-bottom:8px; }
+p { color:#8a94a3; }
+#login { text-align:center; }
+#signin { display:flex; justify-content:center; margin-top:24px; }
+#app { display:none; }
+.err { color:#ff6b6b; margin-top:16px; }
+.data { margin-top:24px; padding:20px; border-radius:12px; background:#0f1317; border:1px solid #222831; color:#e8ecf1; }
+button { margin-top:24px; background:none; border:1px solid #2a313b; color:#8a94a3; padding:8px 14px; border-radius:8px; cursor:pointer; }
+.install { display:flex; justify-content:center; flex-direction:column; align-items:center; margin-top:28px; padding-top:24px; border-top:1px solid #222831; }
+#installBtn { margin-top:0; background:#e8ecf1; color:#0b0d10; border:none; font-weight:600; padding:10px 18px; }
+#installHelp { margin-top:12px; font-size:14px; text-align:center; }
 </style>
 </head>
 <body>
 <div class="card">
-  <div id="login">
-    <h1>Acceso privado</h1>
-    <p>Entrá con tu cuenta de Google.</p>
-    <div id="signin"></div>
-    <p id="err" class="err"></p>
-  </div>
-  <div id="app">
-    <h1 id="hello">Hola Nacho 👋</h1>
-    <p>Acá está toda la data que me pediste.</p>
-    <div class="data" id="data"></div>
-    <button onclick="logout()">Cerrar sesión</button>
-  </div>
+<div id="login">
+<h1>Acceso privado</h1>
+<p>Entrá con tu cuenta de Google.</p>
+<div id="signin"></div>
+<p id="err" class="err"></p>
+</div>
+<div id="app">
+<h1 id="hello">Hola Nacho 👋</h1>
+<p>Acá está toda la data que me pediste.</p>
+<div class="data" id="data"></div>
+<button onclick="logout()">Cerrar sesión</button>
+</div>
+<div class="install" id="installBox">
+<button id="installBtn">⬇️ Descargar app</button>
+<p id="installHelp"></p>
+</div>
 </div>
 <script>
-  const CLIENT_ID = "112449805552-6iklfm8vuaiadr1uhjsaubicda23h6t2.apps.googleusercontent.com";
-  const $ = id => document.getElementById(id);
+const CLIENT_ID = "112449805552-6iklfm8vuaiadr1uhjsaubicda23h6t2.apps.googleusercontent.com";
+const $ = id => document.getElementById(id);
 
-  async function load(cred) {
-    const r = await fetch("/api/data", { headers: { Authorization: "Bearer " + cred } });
-    const d = await r.json();
-    if (!r.ok) { sessionStorage.removeItem("cred"); $("err").textContent = d.error; return false; }
-    sessionStorage.setItem("cred", cred);
-    if (!d.isNacho) $("hello").textContent = `Hola ${d.name} (vista de admin)`;
-    $("data").innerHTML = d.html;
-    $("login").style.display = "none";
-    $("app").style.display = "block";
-    return true;
-  }
+async function load(cred) {
+const r = await fetch("/api/data", { headers: { Authorization: "Bearer " + cred } });
+const d = await r.json();
+if (!r.ok) { sessionStorage.removeItem("cred"); $("err").textContent = d.error; return false; }
+sessionStorage.setItem("cred", cred);
+if (!d.isNacho) $("hello").textContent = `Hola ${d.name} (vista de admin)`;
+$("data").innerHTML = d.html;
+$("login").style.display = "none";
+$("app").style.display = "block";
+return true;
+}
 
-  function logout() {
-    sessionStorage.removeItem("cred");
-    google.accounts.id.disableAutoSelect();
-    location.reload();
-  }
+function logout() {
+sessionStorage.removeItem("cred");
+google.accounts.id.disableAutoSelect();
+location.reload();
+}
 
-  window.onload = async () => {
-    const c = sessionStorage.getItem("cred");
-    if (c && await load(c)) return;
-    google.accounts.id.initialize({ client_id: CLIENT_ID, callback: r => load(r.credential) });
-    google.accounts.id.renderButton($("signin"), { theme: "filled_black", size: "large", shape: "pill" });
-  };
+// Instalar como app
+let deferredPrompt = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if (standalone) $("installBox").style.display = "none";
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
+addEventListener("appinstalled", () => { $("installHelp").textContent = "¡Listo! Ya la tenés instalada."; });
+$("installBtn").onclick = async () => {
+if (deferredPrompt) {
+deferredPrompt.prompt();
+await deferredPrompt.userChoice;
+deferredPrompt = null;
+return;
+}
+const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+$("installHelp").textContent = ios
+? "En Safari tocá Compartir (□↑) → \"Agregar a inicio\"."
+: "Abrí el menú del navegador (⋮) → \"Instalar app\" o \"Agregar a la pantalla de inicio\".";
+};
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+window.onload = async () => {
+const c = sessionStorage.getItem("cred");
+if (c && await load(c)) return;
+google.accounts.id.initialize({ client_id: CLIENT_ID, callback: r => load(r.credential) });
+google.accounts.id.renderButton($("signin"), { theme: "filled_black", size: "large", shape: "pill" });
+};
 </script>
 </body>
 </html>
