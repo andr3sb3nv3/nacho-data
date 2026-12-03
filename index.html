@@ -76,7 +76,18 @@ const standalone = matchMedia("(display-mode: standalone)").matches || navigator
 if (standalone) $("installBox").style.display = "none";
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; });
 addEventListener("appinstalled", () => { $("installHelp").textContent = "¡Listo! Ya la tenés instalada."; });
+const waitPrompt = ms => new Promise(res => {
+if (deferredPrompt) return res();
+const t = setTimeout(res, ms);
+addEventListener("beforeinstallprompt", () => { clearTimeout(t); setTimeout(res, 0); }, { once: true });
+});
 $("installBtn").onclick = async () => {
+$("installHelp").textContent = "";
+if (!deferredPrompt && !/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+$("installHelp").textContent = "Preparando…";
+await waitPrompt(5000);
+$("installHelp").textContent = "";
+}
 if (deferredPrompt) {
 deferredPrompt.prompt();
 await deferredPrompt.userChoice;
